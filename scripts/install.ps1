@@ -19,7 +19,7 @@ function Ververs-Pad {
 
 Stap '1/4 Git'
 if (Get-Command git -ErrorAction SilentlyContinue) {
-  Write-Host "Git staat er al: $(git --version)"
+  Write-Host "Git staat er al"
 } elseif (Get-Command winget -ErrorAction SilentlyContinue) {
   winget install --id Git.Git -e --silent --accept-package-agreements --accept-source-agreements
   Ververs-Pad
@@ -35,9 +35,9 @@ if (Get-Command git -ErrorAction SilentlyContinue) {
 Write-Host "Git: $(git --version)"
 
 Stap '2/4 .NET SDK 10'
-$heeftSdk = (Get-Command dotnet -ErrorAction SilentlyContinue) -and ((dotnet --list-sdks) -match '^10\.')
+$heeftSdk = (Get-Command dotnet -ErrorAction SilentlyContinue) -and (@(dotnet --list-sdks) -match '^10\.').Count -gt 0
 if ($heeftSdk) {
-  Write-Host ".NET SDK 10 staat er al: $((dotnet --list-sdks) -match '^10\.' | Select-Object -First 1)"
+  Write-Host ".NET SDK 10 staat er al: $(@(dotnet --list-sdks) -match '^10\.' | Select-Object -First 1)"
 } else {
   # Officieel script van Microsoft. Installeert in %LOCALAPPDATA%\Microsoft\dotnet, zonder beheerder.
   $ps = Join-Path $env:TEMP 'dotnet-install.ps1'
@@ -47,7 +47,7 @@ if ($heeftSdk) {
   $env:Path = "$dn;$env:Path"; $env:DOTNET_ROOT = $dn
   $userPad = [Environment]::GetEnvironmentVariable('Path','User')
   if ($userPad -notlike "*$dn*") { [Environment]::SetEnvironmentVariable('Path', "$dn;$userPad", 'User') }
-  Write-Host "Geinstalleerd: $((dotnet --list-sdks) -match '^10\.' | Select-Object -First 1)"
+  Write-Host "Geinstalleerd: $(@(dotnet --list-sdks) -match '^10\.' | Select-Object -First 1)"
 }
 
 Stap '3/4 Repo klonen'
