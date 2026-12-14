@@ -65,12 +65,14 @@ dotnet build $App -c Release -nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'Build mislukt' }
 $Url = "http://0.0.0.0:$Port"
 if ($Voorgrond) { dotnet run --project $App -c Release --no-build --no-launch-profile --urls $Url; return }
-Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'" |
-  Where-Object CommandLine -match 'EasyDevOps' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+# Oude versie stoppen: zowel "dotnet run" als EasyDevOps.exe bevatten het pad van de app.
+Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -and $_.CommandLine.Contains($App) } |
+  ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue; Write-Host 'Oude versie gestopt.' }
 $log = Join-Path $Dir 'easydevops.log'
-Start-Process dotnet -ArgumentList 'run','--project',"`"$App`"",'-c','Release','--no-build','--no-launch-profile','--urls',$Url `
+$proc = Start-Process dotnet -PassThru -ArgumentList 'run','--project',"`"$App`"",'-c','Release','--no-build','--no-launch-profile','--urls',$Url `
   -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 foreach ($i in 1..30) {
+  if ($proc.HasExited) { throw "De app is gestopt. Zie $log.err" }
   try {
     $s = Invoke-RestMethod "http://localhost:$Port/api/status"
     Write-Host "EasyDevOps draait: http://localhost:$Port  (log: $log)" -ForegroundColor Green

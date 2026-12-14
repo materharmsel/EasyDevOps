@@ -56,9 +56,12 @@ URL="http://0.0.0.0:$PORT"
 if [ "${1:-}" = "--voorgrond" ]; then
   exec dotnet run --project "$APP" -c Release --no-build --no-launch-profile --urls "$URL"
 fi
-pkill -f "EasyDevOps.dll" 2>/dev/null || true
+# Oude versie stoppen: zowel "dotnet run" als het programma zelf bevatten het pad van de app.
+if pkill -f "$APP" 2>/dev/null; then echo "Oude versie gestopt."; sleep 2; fi
 nohup dotnet run --project "$APP" -c Release --no-build --no-launch-profile --urls "$URL" > "$DIR/easydevops.log" 2>&1 &
+PID=$!
 for i in $(seq 1 30); do
+  kill -0 "$PID" 2>/dev/null || { echo "FOUT: de app is gestopt. Zie $DIR/easydevops.log" >&2; exit 1; }
   if curl -fs "http://localhost:$PORT/api/status" >/dev/null; then
     echo "EasyDevOps draait: http://$(hostname -I | awk '{print $1}'):$PORT  (log: $DIR/easydevops.log)"
     curl -s "http://localhost:$PORT/api/status"; echo
