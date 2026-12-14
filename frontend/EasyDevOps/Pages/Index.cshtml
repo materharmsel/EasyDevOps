@@ -1,0 +1,12 @@
+@page
+@model IndexModel
+@{
+    ViewData["Title"] = "EasyDevOps";
+}
+
+<div class="text-center py-5">
+    <img src="~/img/itm-logo.svg" alt="ITM logo" width="200" height="200" class="mb-4" />
+    <h1 class="display-3 fw-bold">EasyDevOps</h1>
+    <p class="lead">De DevOps-app van ITM (Internationale Transport Maatschappij).</p>
+    <p class="text-muted">Versie @Model.Versie &middot; omgeving @Model.Omgeving &middot; server @Environment.MachineName</p>
+</div>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-labelledby="t">
+  <title id="t">ITM logo</title>
+  <!-- Zelfgemaakt logo voor ITM (Internationale Transport Maatschappij).
+       Een route verbindt de drie vestigingen: Utrecht, Düsseldorf en Orange. -->
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3d91"/>
+      <stop offset="1" stop-color="#1a8fb0"/>
+    </linearGradient>
+  </defs>
+  <circle cx="120" cy="120" r="112" fill="url(#g)"/>
+  <path d="M52 176 C 90 150, 92 98, 120 92 S 170 120, 190 70" fill="none" stroke="#ffffff"
+        stroke-opacity=".55" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
+  <g fill="#ffc83d" stroke="#0b3d91" stroke-width="3">
+    <circle cx="52" cy="176" r="10"/>
+    <circle cx="120" cy="92" r="10"/>
+    <circle cx="190" cy="70" r="10"/>
+  </g>
+  <text x="120" y="150" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="62"
+        font-weight="800" fill="#ffffff" letter-spacing="4">ITM</text>
+  <text x="120" y="184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10"
+        font-weight="600" fill="#ffffff" fill-opacity=".85" letter-spacing="1.5">INTERNATIONALE TRANSPORT</text>
+</svg>
