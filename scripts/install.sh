@@ -54,10 +54,10 @@ APP="$DIR/frontend/EasyDevOps"
 dotnet build "$APP" -c Release -nologo -v q
 URL="http://0.0.0.0:$PORT"
 if [ "${1:-}" = "--voorgrond" ]; then
-  exec dotnet run --project "$APP" -c Release --no-build --urls "$URL"
+  exec dotnet run --project "$APP" -c Release --no-build --no-launch-profile --urls "$URL"
 fi
 pkill -f "EasyDevOps.dll" 2>/dev/null || true
-nohup dotnet run --project "$APP" -c Release --no-build --urls "$URL" > "$DIR/easydevops.log" 2>&1 &
+nohup dotnet run --project "$APP" -c Release --no-build --no-launch-profile --urls "$URL" > "$DIR/easydevops.log" 2>&1 &
 for i in $(seq 1 30); do
   if curl -fs "http://localhost:$PORT/api/status" >/dev/null; then
     echo "EasyDevOps draait: http://$(hostname -I | awk '{print $1}'):$PORT  (log: $DIR/easydevops.log)"

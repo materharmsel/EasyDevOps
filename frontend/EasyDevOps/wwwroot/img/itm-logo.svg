@@ -9,14 +9,14 @@
     </linearGradient>
   </defs>
   <circle cx="120" cy="120" r="112" fill="url(#g)"/>
-  <path d="M52 176 C 90 150, 92 98, 120 92 S 170 120, 190 70" fill="none" stroke="#ffffff"
+  <path d="M50 104 C 70 70, 100 62, 120 66 S 170 52, 190 92" fill="none" stroke="#ffffff"
         stroke-opacity=".55" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 12"/>
   <g fill="#ffc83d" stroke="#0b3d91" stroke-width="3">
-    <circle cx="52" cy="176" r="10"/>
-    <circle cx="120" cy="92" r="10"/>
-    <circle cx="190" cy="70" r="10"/>
+    <circle cx="50" cy="104" r="10"/>
+    <circle cx="120" cy="66" r="10"/>
+    <circle cx="190" cy="92" r="10"/>
   </g>
-  <text x="120" y="150" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="62"
+  <text x="120" y="156" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="62"
         font-weight="800" fill="#ffffff" letter-spacing="4">ITM</text>
   <text x="120" y="184" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="10"
         font-weight="600" fill="#ffffff" fill-opacity=".85" letter-spacing="1.5">INTERNATIONALE TRANSPORT</text>

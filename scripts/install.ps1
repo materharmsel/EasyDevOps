@@ -64,11 +64,11 @@ $App = Join-Path $Dir 'frontend\EasyDevOps'
 dotnet build $App -c Release -nologo -v q
 if ($LASTEXITCODE -ne 0) { throw 'Build mislukt' }
 $Url = "http://0.0.0.0:$Port"
-if ($Voorgrond) { dotnet run --project $App -c Release --no-build --urls $Url; return }
+if ($Voorgrond) { dotnet run --project $App -c Release --no-build --no-launch-profile --urls $Url; return }
 Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'" |
   Where-Object CommandLine -match 'EasyDevOps' | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
 $log = Join-Path $Dir 'easydevops.log'
-Start-Process dotnet -ArgumentList 'run','--project',"`"$App`"",'-c','Release','--no-build','--urls',$Url `
+Start-Process dotnet -ArgumentList 'run','--project',"`"$App`"",'-c','Release','--no-build','--no-launch-profile','--urls',$Url `
   -WindowStyle Hidden -RedirectStandardOutput $log -RedirectStandardError "$log.err"
 foreach ($i in 1..30) {
   try {
