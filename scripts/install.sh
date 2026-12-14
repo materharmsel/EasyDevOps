@@ -29,6 +29,7 @@ if command -v dotnet >/dev/null 2>&1 && dotnet --list-sdks | grep -q '^10\.'; th
   echo ".NET SDK 10 staat er al: $(dotnet --list-sdks | grep '^10\.' | head -1)"
 else
   # Benodigde bibliotheken voor .NET op Ubuntu (meestal al aanwezig).
+  sudo apt-get update -qq
   sudo apt-get install -y -qq curl ca-certificates libicu74 >/dev/null
   # Officieel script van Microsoft. Installeert in ~/.dotnet, zonder root.
   curl -fsSL https://dot.net/v1/dotnet-install.sh -o /tmp/dotnet-install.sh
