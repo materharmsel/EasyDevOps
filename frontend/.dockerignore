@@ -1,0 +1,6 @@
+**/bin/
+**/obj/
+**/*.user
+README.md
+Dockerfile
+.dockerignore
