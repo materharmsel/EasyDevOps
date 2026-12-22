@@ -33,13 +33,16 @@ pipeline {
         TESTS = 'frontend/EasyDevOps.Tests/EasyDevOps.Tests.csproj'
         VERSIE = "0.3.${env.BUILD_NUMBER}"
         // Hier kiest ITM: 'akkoord' of 'automatisch'.
-        STANDAARD = 'akkoord'
+        STANDAARD = 'automatisch'
         WIJZE = "${params.UITROL in ['akkoord', 'automatisch'] ? params.UITROL : STANDAARD}"
     }
 
     stages {
         stage('Restore') {
-            steps { bat 'dotnet restore %TESTS%' }
+            steps {
+                bat 'git clean -fdxq'   // geen resten van een vorige build
+                bat 'dotnet restore %TESTS%'
+            }
         }
         stage('Build') {
             steps { bat 'dotnet build %TESTS% -c Release --no-restore -p:Version=%VERSIE%' }

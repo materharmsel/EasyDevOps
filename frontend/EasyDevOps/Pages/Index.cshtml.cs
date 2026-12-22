@@ -13,5 +13,8 @@ public class IndexModel(IWebHostEnvironment env, IConfiguration config) : PageMo
     // Komt van buiten de app: de omgevingsvariabele VESTIGING. Zo is het image overal gelijk.
     public string Vestiging { get; } = config["VESTIGING"] ?? "onbekend";
 
+    // Blauw of groen: laat bij een uitrol zien welke van de twee antwoordt.
+    public string Kleur { get; } = config["KLEUR"] ?? "geen";
+
     public void OnGet() { }
 }
