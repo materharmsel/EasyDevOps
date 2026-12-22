@@ -1,0 +1,24 @@
+# EasyDevOps - drie vestigingen van ITM, alle drie uit hetzelfde image.
+# Versie kiezen:  EASYDEVOPS_VERSIE=0.2.0 docker compose up -d
+name: easydevops
+
+x-app: &app
+  image: easydevops:${EASYDEVOPS_VERSIE:-0.2.0}
+  restart: unless-stopped
+  read_only: true          # de app hoeft niets op te slaan in de container
+  tmpfs: [/tmp]
+  mem_limit: 256m
+
+services:
+  utrecht:
+    <<: *app
+    environment: { VESTIGING: Utrecht }
+    ports: ["5020:8080"]
+  dusseldorf:
+    <<: *app
+    environment: { VESTIGING: Düsseldorf }
+    ports: ["5021:8080"]
+  orange:
+    <<: *app
+    environment: { VESTIGING: Orange }
+    ports: ["5022:8080"]
