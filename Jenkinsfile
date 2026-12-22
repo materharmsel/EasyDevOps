@@ -1,7 +1,7 @@
 // Pipeline van EasyDevOps. Jenkins draait op ITM-BUILD (Windows Server 2022).
 // Elke push naar main start deze pipeline via een webhook van GitHub.
 //   CI:                     Restore, Build, Test, Security code, Image, Security image
-//   Continuous Delivery:    Klaarzetten, daarna wachten op Akkoord
+//   Continuous Delivery:    Klaarzetten, API-test met Newman, daarna wachten op Akkoord
 //   Continuous Deployment:  hetzelfde, maar zonder Akkoord
 
 // Stuurt een opdracht naar ITM-APP. De sleutel mag daar alleen uitrol.sh starten.
@@ -72,6 +72,20 @@ pipeline {
         stage('Klaarzetten') {
             // De nieuwe versie draait naast de oude, op de kleur die niet live is.
             steps { script { itmApp("klaarzetten ${env.VERSIE}") } }
+        }
+        stage('API-test') {
+            // Newman voert de Postman-collectie uit op de versie die klaarstaat (poort 5120-5122).
+            // Een test die faalt, stopt de pipeline. De live versie verandert dan niet.
+            options { timeout(time: 5, unit: 'MINUTES') }
+            steps {
+                dir('tests/api') {
+                    withEnv(['PATH+NODE=C:\\ci\\node']) {
+                        bat 'npm ci --ignore-scripts --no-audit --no-fund --loglevel=error'
+                        bat '@chcp 65001 >nul & npx --no-install newman run easydevops.postman_collection.json --iteration-data vestigingen.json --env-var versie=%VERSIE% --color off --reporters cli,junit --reporter-junit-export "%WORKSPACE%\\testresultaten\\api.xml"'
+                    }
+                }
+            }
+            post { always { junit 'testresultaten/api.xml' } }
         }
         stage('Akkoord') {
             when { beforeInput true; environment name: 'WIJZE', value: 'akkoord' }

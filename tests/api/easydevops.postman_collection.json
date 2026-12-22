@@ -1,0 +1,156 @@
+{
+  "info": {
+    "name": "EasyDevOps API-tests",
+    "description": "Test de draaiende versie van EasyDevOps voor elke vestiging van ITM. Standaard op poort 5120-5122: de versie die klaarstaat en nog niet live is.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "server",
+      "value": "192.168.139.140"
+    },
+    {
+      "key": "maxMs",
+      "value": "500"
+    }
+  ],
+  "item": [
+    {
+      "name": "Status van de vestiging",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const s = pm.response.json();",
+              "const wie = pm.iterationData.get(\"vestiging\");",
+              "pm.test(`${wie}: status geeft 200 en ok`, () => { pm.response.to.have.status(200); pm.expect(s.status).to.eql(\"ok\"); });",
+              "pm.test(`${wie}: antwoord heeft de afgesproken velden`, () => pm.expect(s).to.have.all.keys(\"app\", \"status\", \"versie\", \"vestiging\", \"kleur\"));",
+              "pm.test(`${wie}: de juiste vestiging antwoordt`, () => pm.expect(s.vestiging).to.eql(wie));",
+              "pm.test(`${wie}: antwoord binnen ${pm.variables.get(\"maxMs\")} ms`, () => pm.expect(pm.response.responseTime).to.be.below(Number(pm.variables.get(\"maxMs\"))));",
+              "// De pipeline geeft het versienummer mee. Zonder nummer telt alleen de vorm.",
+              "const versie = pm.variables.get(\"versie\");",
+              "pm.test(`${wie}: het juiste versienummer`, () => versie ? pm.expect(s.versie).to.eql(versie) : pm.expect(s.versie).to.match(/^\\d+\\.\\d+\\.\\d+$/));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Draait de juiste versie voor de juiste vestiging?",
+        "url": {
+          "raw": "http://{{server}}:{{poort}}/api/status",
+          "protocol": "http",
+          "host": [
+            "{{server}}"
+          ],
+          "port": "{{poort}}",
+          "path": [
+            "api",
+            "status"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Startpagina",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const wie = pm.iterationData.get(\"vestiging\");",
+              "const tekst = pm.response.text().replace(/&#xFC;/g, \"ü\");",
+              "pm.test(`${wie}: startpagina geeft 200 en HTML`, () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\"); });",
+              "pm.test(`${wie}: startpagina noemt EasyDevOps en de vestiging`, () => { pm.expect(tekst).to.include(\"EasyDevOps\"); pm.expect(tekst).to.include(wie); });",
+              "pm.test(`${wie}: startpagina binnen ${pm.variables.get(\"maxMs\")} ms`, () => pm.expect(pm.response.responseTime).to.be.below(Number(pm.variables.get(\"maxMs\"))));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Ziet de gebruiker de pagina van de eigen vestiging?",
+        "url": {
+          "raw": "http://{{server}}:{{poort}}/",
+          "protocol": "http",
+          "host": [
+            "{{server}}"
+          ],
+          "port": "{{poort}}",
+          "path": [
+            ""
+          ]
+        }
+      }
+    },
+    {
+      "name": "Onbekend adres",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const wie = pm.iterationData.get(\"vestiging\");",
+              "pm.test(`${wie}: onbekend adres geeft 404`, () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "description": "Een fout adres moet een nette fout geven.",
+        "url": {
+          "raw": "http://{{server}}:{{poort}}/api/bestaat-niet",
+          "protocol": "http",
+          "host": [
+            "{{server}}"
+          ],
+          "port": "{{poort}}",
+          "path": [
+            "api",
+            "bestaat-niet"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Status is alleen te lezen",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const wie = pm.iterationData.get(\"vestiging\");",
+              "pm.test(`${wie}: schrijven naar de status mag niet (405)`, () => pm.response.to.have.status(405));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "description": "De status mag niemand van buiten aanpassen.",
+        "url": {
+          "raw": "http://{{server}}:{{poort}}/api/status",
+          "protocol": "http",
+          "host": [
+            "{{server}}"
+          ],
+          "port": "{{poort}}",
+          "path": [
+            "api",
+            "status"
+          ]
+        }
+      }
+    }
+  ]
+}

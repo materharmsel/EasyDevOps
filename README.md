@@ -17,6 +17,7 @@ om software op één plek te bewaren (deze repository), automatisch te bouwen en
 | `backend/` | plek voor de backend (API en database), volgt later |
 | `scripts/` | scripts om de app te installeren en te starten |
 | `deploy/` | uitrol met blue/green op de applicatieserver |
+| `tests/api/` | API-tests: een Postman-collectie die Newman uitvoert |
 
 ## Snel starten
 
@@ -36,5 +37,5 @@ Daarna draait de app op http://localhost:5020. Het statusadres is http://localho
 
 ## Pipeline
 
-Elke push naar `main` start de `Jenkinsfile`: bouwen, testen, beveiligingstest met Trivy, image maken, klaarzetten en live zetten.
+Elke push naar `main` start de `Jenkinsfile`: bouwen, testen, beveiligingstest met Trivy, image maken, klaarzetten, API-test met Newman en live zetten.
 Met `STANDAARD` in de `Jenkinsfile` kiest ITM of iemand eerst akkoord moet geven.

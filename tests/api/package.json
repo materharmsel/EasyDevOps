@@ -1,0 +1,21 @@
+{
+  "name": "easydevops-api-tests",
+  "description": "API-tests van EasyDevOps: een Postman-collectie die Newman uitvoert",
+  "private": true,
+  "scripts": {
+    "test": "newman run easydevops.postman_collection.json --iteration-data vestigingen.json"
+  },
+  "devDependencies": {
+    "newman": "6.2.3"
+  },
+  "overrides": {
+    "handlebars": "^4.7.10",
+    "node-forge": "^1.4.4",
+    "lodash": "^4.17.24",
+    "flatted": "^3.4.2",
+    "underscore": "^1.13.8",
+    "qs": "^6.16.1",
+    "semver": "^7.8.6",
+    "jose": "^4.15.5"
+  }
+}
