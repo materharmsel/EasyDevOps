@@ -16,6 +16,5 @@ public class IndexModel(IWebHostEnvironment env, IConfiguration config) : PageMo
     // Blauw of groen: laat bij een uitrol zien welke van de twee antwoordt.
     public string Kleur { get; } = config["KLEUR"] ?? "geen";
 
-    // Bewuste fout voor de proef: de pagina wacht 1,5 seconde, zoals bij een trage zoekopdracht in een database.
-    public async Task OnGetAsync() => await Task.Delay(1500);
+    public void OnGet() { }
 }

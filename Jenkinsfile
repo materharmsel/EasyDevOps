@@ -40,7 +40,7 @@ pipeline {
     stages {
         stage('Restore') {
             steps {
-                bat 'git clean -fdxq'   // geen resten van een vorige build
+                bat 'git clean -fdxq -e tests/api/node_modules'   // geen resten van een vorige build, behalve Newman
                 bat 'dotnet restore %TESTS%'
             }
         }
@@ -57,7 +57,7 @@ pipeline {
             // HIGH of CRITICAL: de pipeline stopt.
             options { timeout(time: 10, unit: 'MINUTES') }
             steps {
-                bat 'C:\\ci\\trivy\\trivy.exe fs --cache-dir C:\\ci\\trivy\\cache --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress --output trivy-code.txt .'
+                bat 'C:\\ci\\trivy\\trivy.exe fs --cache-dir C:\\ci\\trivy\\cache --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress --skip-dirs tests/api/node_modules --output trivy-code.txt .'
             }
             post { always { bat '@type trivy-code.txt'; archiveArtifacts artifacts: 'trivy-code.txt', allowEmptyArchive: true } }
         }
@@ -80,7 +80,8 @@ pipeline {
             steps {
                 dir('tests/api') {
                     withEnv(['PATH+NODE=C:\\ci\\node']) {
-                        bat 'npm ci --ignore-scripts --no-audit --no-fund --loglevel=error'
+                        // Newman alleen opnieuw installeren als package-lock.json is veranderd.
+                        bat '@fc /b package-lock.json node_modules\\.gezet >nul 2>&1 || (call npm ci --ignore-scripts --no-audit --no-fund --loglevel=error && copy /y package-lock.json node_modules\\.gezet >nul)'
                         bat '@chcp 65001 >nul & npx --no-install newman run easydevops.postman_collection.json --iteration-data vestigingen.json --env-var versie=%VERSIE% --color off --reporters cli,junit --reporter-junit-export "%WORKSPACE%\\testresultaten\\api.xml"'
                     }
                 }
