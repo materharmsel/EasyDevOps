@@ -1,5 +1,5 @@
-using System.Net;
 using System.Net.Http.Json;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace EasyDevOps.Tests;
@@ -10,14 +10,19 @@ public class WebappTests(WebApplicationFactory<Program> fabriek) : IClassFixture
     private record Status(string App, string status, string Versie, string Vestiging);
 
     [Fact]
-    public async Task Startpagina_toont_EasyDevOps_en_het_logo()
+    public async Task Startpagina_werkt_en_elk_plaatje_laadt()
     {
-        var antwoord = await fabriek.CreateClient().GetAsync("/");
-        var html = await antwoord.Content.ReadAsStringAsync();
+        var client = fabriek.CreateClient();
+        var html = await client.GetStringAsync("/");
+        var plaatjes = Regex.Matches(html, "<img[^>]+src=\"([^\"]+)\"").Select(m => m.Groups[1].Value).ToList();
 
-        Assert.Equal(HttpStatusCode.OK, antwoord.StatusCode);
-        Assert.Contains("EasyDevOps", html);
-        Assert.Contains("itm-logo", html);
+        Assert.Contains("<h1 class=\"display-3 fw-bold\">EasyDevOps</h1>", html);
+        Assert.NotEmpty(plaatjes);
+        foreach (var adres in plaatjes)
+        {
+            var antwoord = await client.GetAsync(adres);
+            Assert.True(antwoord.IsSuccessStatusCode, $"Plaatje {adres} geeft {(int)antwoord.StatusCode}");
+        }
     }
 
     [Theory]
