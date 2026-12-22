@@ -1,0 +1,5 @@
+# De afspraken voor elke server van ITM. Een wijziging hier geldt voor alle vestigingen.
+basisversie: "1.0.0"
+tijdzone: Europe/Amsterdam        # Utrecht, Düsseldorf en Orange hebben dezelfde tijd
+basis_pakketten: [ca-certificates, curl, tzdata, unattended-upgrades]
+toegestane_vestigingen: [Utrecht, Düsseldorf, Orange]

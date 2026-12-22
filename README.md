@@ -17,6 +17,7 @@ om software op één plek te bewaren (deze repository), automatisch te bouwen en
 | `backend/` | plek voor de backend (API en database), volgt later |
 | `scripts/` | scripts om de app te installeren en te starten |
 | `deploy/` | uitrol met blue/green op de applicatieserver |
+| `ansible/` | inrichting van de servers als code |
 | `tests/api/` | API-tests: een Postman-collectie die Newman uitvoert |
 
 ## Snel starten

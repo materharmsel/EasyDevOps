@@ -1,0 +1,14 @@
+{% raw %}groups:
+  - name: easydevops
+    rules:
+      - alert: EasyDevOpsNietBereikbaar
+        expr: probe_success{job="easydevops"} == 0
+        for: 30s
+        labels: {ernst: alarm}
+        annotations: {uitleg: "EasyDevOps {{ $labels.vestiging }} geeft geen goed antwoord"}
+      - alert: EasyDevOpsTraag
+        expr: probe_duration_seconds{job="easydevops"} > 0.5
+        for: 1m
+        labels: {ernst: waarschuwing}
+        annotations: {uitleg: "EasyDevOps {{ $labels.vestiging }} antwoordt in {{ $value }} seconden"}
+{% endraw %}

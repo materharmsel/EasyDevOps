@@ -1,0 +1,65 @@
+# Zet EasyDevOps in de monitoring van week 2: elke 15 seconden een controle van buitenaf per vestiging.
+- name: Instellingen van de controle
+  ansible.builtin.copy:
+    dest: /opt/monitoring/prometheus/blackbox.yml
+    owner: itmadmin
+    group: itmadmin
+    mode: "0644"
+    content: |
+      modules:
+        easydevops:
+          prober: http
+          timeout: 5s
+          http: {preferred_ip_protocol: ip4, fail_if_body_not_matches_regexp: ['"status":"ok"']}
+  notify: Controleprogramma opnieuw starten
+- name: Controleprogramma toevoegen (blackbox_exporter)
+  ansible.builtin.copy:
+    dest: /opt/monitoring/compose.override.yaml
+    owner: itmadmin
+    group: itmadmin
+    mode: "0644"
+    content: |
+      # Gemaakt door Ansible (rol bewaking). Docker compose leest dit bestand vanzelf mee.
+      services:
+        blackbox:
+          image: {{ blackbox_image }}
+          command: ["--config.file=/etc/prometheus/blackbox.yml"]
+          volumes: ["./prometheus:/etc/prometheus:ro"]
+          restart: unless-stopped
+- name: Controleprogramma draait
+  when: not ansible_check_mode      # bij --check bestaat het programma nog niet
+  community.docker.docker_compose_v2: {project_src: /opt/monitoring, services: [blackbox], pull: missing}
+- name: Alarmregels voor EasyDevOps
+  ansible.builtin.template:
+    src: alarm.yml.j2
+    dest: /opt/monitoring/prometheus/easydevops.yml
+    owner: itmadmin
+    group: itmadmin
+    mode: "0644"
+    validate: sh -c "docker exec -i monitoring-prometheus-1 promtool check rules < %s"
+  notify: Prometheus opnieuw laten lezen
+- name: Prometheus leest de alarmregels
+  ansible.builtin.lineinfile:
+    path: /opt/monitoring/prometheus/prometheus.yml
+    regexp: '^rule_files:'
+    line: "rule_files: [/etc/prometheus/alerts.yml, /etc/prometheus/easydevops.yml]"
+  notify: Prometheus opnieuw laten lezen
+- name: Prometheus meet de drie vestigingen
+  ansible.builtin.blockinfile:
+    path: /opt/monitoring/prometheus/prometheus.yml
+    marker: "  # {mark} EasyDevOps (Ansible)"
+    block: |2
+        - job_name: easydevops        # black-box: antwoordt elke vestiging, en hoe snel?
+          metrics_path: /probe
+          params: {module: [easydevops]}
+          static_configs:
+            - {targets: ["{{ server_ip }}:5020"], labels: {vestiging: Utrecht}}
+            - {targets: ["{{ server_ip }}:5021"], labels: {vestiging: Düsseldorf}}
+            - {targets: ["{{ server_ip }}:5022"], labels: {vestiging: Orange}}
+          relabel_configs:
+            - {source_labels: [__address__], target_label: __param_target, replacement: "http://$1/api/status"}
+            - {source_labels: [__address__], target_label: instance}
+            - {target_label: __address__, replacement: "blackbox:9115"}
+  notify: Prometheus opnieuw laten lezen
+- name: Dashboard voor EasyDevOps in Grafana
+  ansible.builtin.copy: {src: easydevops.json, dest: /opt/monitoring/grafana/dashboards/easydevops.json, owner: itmadmin, group: itmadmin, mode: "0644"}

@@ -1,0 +1,26 @@
+- name: Klopt de invoer?
+  ansible.builtin.assert:
+    that:
+      - vestiging in toegestane_vestigingen
+      - basisversie is match('^[0-9]+[.][0-9]+[.][0-9]+$')
+    quiet: true
+- name: Afgesproken pakketten
+  ansible.builtin.apt: {name: "{{ basis_pakketten }}", state: present, update_cache: true, cache_valid_time: 3600}
+- name: Tijdzone
+  ansible.builtin.file: {src: "/usr/share/zoneinfo/{{ tijdzone }}", dest: /etc/localtime, state: link}
+- name: Naam van de tijdzone
+  ansible.builtin.copy: {content: "{{ tijdzone }}\n", dest: /etc/timezone, mode: "0644"}
+- name: Beveiligingsupdates vanzelf installeren
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+- name: Map voor de gegevens van deze server
+  ansible.builtin.file: {path: /etc/ansible/facts.d, state: directory, mode: "0755"}
+- name: Vastleggen welke basisversie hier staat
+  ansible.builtin.copy:
+    dest: /etc/ansible/facts.d/itm.fact
+    mode: "0644"
+    content: "{{ {'vestiging': vestiging, 'basisversie': basisversie} | to_nice_json(ensure_ascii=False) }}\n"

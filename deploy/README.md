@@ -10,5 +10,5 @@ Eén kleur is live (poort 5020 Utrecht, 5021 Düsseldorf, 5022 Orange). De ander
 | `compose.proxy.yaml` en `nginx.conf` | de router die bepaalt welke kleur live is |
 
 Deze bestanden staan op de server in `/opt/easydevops` en zijn van root. De pipeline kan ze niet aanpassen.
-Een wijziging in deze map moet een beheerder dus zelf op de server zetten.
+Een beheerder zet een wijziging in deze map op de server met Ansible (zie `ansible/`).
 De `compose.yaml` in de hoofdmap is de oude, eenvoudige manier zonder router. Gebruik die niet tegelijk: de poorten zijn gelijk.

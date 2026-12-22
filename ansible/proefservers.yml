@@ -1,0 +1,17 @@
+# Maakt drie lege proefservers. Ze verschillen expres, net als de servers van ITM. Weggooien: -e weg=true
+- name: Proefservers
+  hosts: vestigingen
+  gather_facts: false
+  vars: {weg: false, starttijd: {srv-utrecht: Europe/Amsterdam, srv-dusseldorf: America/New_York, srv-orange: UTC}}
+  tasks:
+    - name: Container met een lege Ubuntu
+      delegate_to: localhost
+      vars: {ansible_connection: local, ansible_python_interpreter: "{{ ansible_playbook_python }}"}
+      ansible.builtin.command: >-
+        docker {{ 'rm -f ' ~ inventory_hostname if weg | bool else
+        'run -d --name ' ~ inventory_hostname ~ ' --hostname ' ~ inventory_hostname ~ ' --memory 256m ubuntu:24.04 sleep infinity' }}
+      changed_when: true
+    - name: Python erop, want dat heeft Ansible nodig
+      when: not weg | bool
+      ansible.builtin.raw: apt-get update -q >/dev/null && DEBIAN_FRONTEND=noninteractive apt-get install -y -q python3 python3-apt tzdata >/dev/null 2>&1 && ln -sf /usr/share/zoneinfo/{{ starttijd[inventory_hostname] }} /etc/localtime
+      changed_when: true

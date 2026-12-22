@@ -1,0 +1,3 @@
+- name: Router opnieuw starten
+  ansible.builtin.command: docker restart easydevops-proxy
+  changed_when: true

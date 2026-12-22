@@ -1,0 +1,15 @@
+# Leest op elke server welke basisversie er staat. Verandert niets.
+- name: Overzicht van de servers
+  hosts: vestigingen:applicatie
+  gather_facts: false
+  tasks:
+    - name: Feiten ophalen
+      ansible.builtin.setup: {gather_subset: [min, pkg_mgr], filter: [ansible_local, ansible_distribution_version, ansible_date_time]}
+    - name: Tabel
+      run_once: true
+      ansible.builtin.debug:
+        msg: |-
+          {{ "%-16s %-12s %-8s %-9s %s" | format("server", "vestiging", "ubuntu", "basis", "tijdzone") }}
+          {% for h in ansible_play_hosts %}{% set f = hostvars[h].ansible_facts %}
+          {{ "%-16s %-12s %-8s %-9s %s" | format(h, hostvars[h].vestiging, f.distribution_version, (f.ansible_local.itm.basisversie | default("geen")), f.date_time.tz) }}
+          {% endfor %}

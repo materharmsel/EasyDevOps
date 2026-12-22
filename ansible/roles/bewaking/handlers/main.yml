@@ -1,0 +1,6 @@
+- name: Controleprogramma opnieuw starten
+  when: not ansible_check_mode      # bij --check bestaat het programma nog niet
+  community.docker.docker_compose_v2: {project_src: /opt/monitoring, services: [blackbox], state: restarted}
+- name: Prometheus opnieuw laten lezen
+  ansible.builtin.shell: docker exec monitoring-prometheus-1 promtool check config /etc/prometheus/prometheus.yml && docker kill -s HUP monitoring-prometheus-1
+  changed_when: true

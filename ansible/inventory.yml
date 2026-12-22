@@ -1,0 +1,15 @@
+# De lijst met servers van ITM.
+all:
+  vars:
+    ansible_python_interpreter: /usr/bin/python3
+  children:
+    vestigingen:          # proefservers: per hoofdvestiging een lege Ubuntu 24.04 in een container
+      vars: {ansible_connection: community.docker.docker}
+      hosts:
+        srv-utrecht: {vestiging: Utrecht}
+        srv-dusseldorf: {vestiging: Düsseldorf}
+        srv-orange: {vestiging: Orange}
+    applicatie:           # de echte applicatieserver, waar Ansible zelf ook draait
+      vars: {ansible_connection: local, ansible_become: true}
+      hosts:
+        itm-app: {vestiging: Utrecht}

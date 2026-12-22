@@ -1,0 +1,10 @@
+# Zet alle servers in de afgesproken toestand.  Proef: ansible-playbook site.yml --check   Echt: ansible-playbook site.yml
+- name: Basis van elke server
+  hosts: vestigingen:applicatie
+  serial: 1                       # een server tegelijk; gaat het mis, dan blijven de andere servers zoals ze zijn
+  max_fail_percentage: 0
+  roles: [basis]
+
+- name: Applicatieserver
+  hosts: applicatie
+  roles: [uitrolserver, bewaking]

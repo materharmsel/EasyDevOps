@@ -1,0 +1,45 @@
+# Vervangt het losse script van week 6: Trivy, de gebruiker uitrol en de bestanden voor blue/green.
+- name: Welke Trivy staat er?
+  ansible.builtin.command: trivy --version
+  register: trivy_nu
+  changed_when: false
+  failed_when: false
+  check_mode: false
+- name: Trivy, vaste versie met controle van de hash
+  when: trivy_versie not in (trivy_nu.stdout | default(''))
+  block:
+    - name: Trivy ophalen
+      ansible.builtin.get_url:
+        url: "https://github.com/aquasecurity/trivy/releases/download/v{{ trivy_versie }}/trivy_{{ trivy_versie }}_Linux-64bit.tar.gz"
+        dest: "/var/tmp/trivy-{{ trivy_versie }}.tgz"
+        checksum: "sha256:{{ trivy_sha256 }}"
+        mode: "0644"
+    - name: Trivy uitpakken
+      ansible.builtin.unarchive: {src: "/var/tmp/trivy-{{ trivy_versie }}.tgz", dest: /usr/local/bin, remote_src: true, include: [trivy], owner: root, group: root, mode: "0755"}
+- name: Gebruiker uitrol, zonder wachtwoord
+  ansible.builtin.user: {name: uitrol, groups: [docker], append: true, shell: /bin/bash}
+- name: Map voor de sleutel
+  ansible.builtin.file: {path: /home/uitrol/.ssh, state: directory, owner: uitrol, group: uitrol, mode: "0700"}
+- name: Jenkins mag alleen uitrol.sh starten
+  ansible.builtin.copy:
+    dest: /home/uitrol/.ssh/authorized_keys
+    owner: root
+    group: uitrol
+    mode: "0640"
+    content: "restrict,from=\"{{ buildserver_ip }}\",command=\"/opt/easydevops/uitrol.sh\" {{ jenkins_sleutel }}\n"
+- name: Mappen voor de uitrol
+  ansible.builtin.file: {path: "/opt/easydevops{{ item.p }}", state: directory, owner: "{{ item.o }}", group: "{{ item.o }}", mode: "0755"}
+  loop: [{p: "", o: root}, {p: /stand, o: uitrol}, {p: /trivy-cache, o: uitrol}]
+- name: Uitrolscript en instellingen
+  ansible.builtin.copy: {src: "{{ playbook_dir }}/../deploy/{{ item.n }}", dest: /opt/easydevops/, owner: root, group: root, mode: "{{ item.m }}"}
+  loop: [{n: uitrol.sh, m: "0755"}, {n: compose.kleur.yaml, m: "0644"}, {n: compose.proxy.yaml, m: "0644"}, {n: nginx.conf, m: "0644"}]
+  notify: Router opnieuw starten
+- name: Versie van de router
+  ansible.builtin.copy: {content: "PROXY_IMAGE={{ proxy_image }}\n", dest: /opt/easydevops/.env, mode: "0644"}
+  notify: Router opnieuw starten
+- name: Welke kleur is live (alleen bij een nieuwe server)
+  ansible.builtin.copy: {content: "map $host $live { default blauw; }\n", dest: /opt/easydevops/stand/kleur.conf, owner: uitrol, group: uitrol, mode: "0664", force: false}
+- name: Netwerk van EasyDevOps
+  community.docker.docker_network: {name: easydevops}
+- name: Router draait
+  community.docker.docker_compose_v2: {project_src: /opt/easydevops, files: [compose.proxy.yaml], pull: missing}
