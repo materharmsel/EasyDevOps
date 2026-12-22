@@ -24,7 +24,8 @@ app.MapGet("/api/status", () => Results.Ok(new
     app = "EasyDevOps",
     status = "ok",
     versie = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version?.ToString(3),
-    vestiging = app.Configuration["VESTIGING"] ?? "onbekend"
+    vestiging = app.Configuration["VESTIGING"] ?? "onbekend",
+    kleur = app.Configuration["KLEUR"] ?? "geen"
 }));
 
 app.MapRazorPages()

@@ -9,7 +9,9 @@ WORKDIR /src
 COPY EasyDevOps/EasyDevOps.csproj EasyDevOps/
 RUN dotnet restore EasyDevOps/EasyDevOps.csproj
 COPY EasyDevOps/ EasyDevOps/
-RUN dotnet publish EasyDevOps/EasyDevOps.csproj -c Release --no-restore -o /app
+# De pipeline geeft het versienummer mee, bijvoorbeeld 0.3.12.
+ARG VERSIE=0.3.0
+RUN dotnet publish EasyDevOps/EasyDevOps.csproj -c Release --no-restore -p:Version=$VERSIE -o /app
 
 # Fase 2: draaien. Dit image heeft alleen de ASP.NET runtime, geen SDK en geen broncode.
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime

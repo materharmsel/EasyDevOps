@@ -1,13 +1,28 @@
-// CI voor EasyDevOps. Jenkins draait op ITM-BUILD (Windows Server 2022).
+// Pipeline van EasyDevOps. Jenkins draait op ITM-BUILD (Windows Server 2022).
 // Elke push naar main start deze pipeline via een webhook van GitHub.
+//   CI:                     Restore, Build, Test, Security code, Image, Security image
+//   Continuous Delivery:    Klaarzetten, daarna wachten op Akkoord
+//   Continuous Deployment:  hetzelfde, maar zonder Akkoord
+
+// Stuurt een opdracht naar ITM-APP. De sleutel mag daar alleen uitrol.sh starten.
+def itmApp(String opdracht, String invoer = '') {
+    withCredentials([sshUserPrivateKey(credentialsId: 'itm-app-uitrol', keyFileVariable: 'SLEUTEL', usernameVariable: 'WIE')]) {
+        bat "@${invoer}ssh -i \"%SLEUTEL%\" -o UserKnownHostsFile=C:/ci/ssh/known_hosts -o BatchMode=yes %WIE%@192.168.139.140 ${opdracht}"
+    }
+}
+
 pipeline {
     agent any
 
     triggers { githubPush() }
 
+    parameters {
+        choice(name: 'UITROL', choices: ['volgens Jenkinsfile', 'akkoord', 'automatisch'],
+               description: 'akkoord = Continuous Delivery, automatisch = Continuous Deployment')
+    }
+
     options {
-        timeout(time: 15, unit: 'MINUTES')
-        buildDiscarder(logRotator(numToKeepStr: '20'))
+        buildDiscarder(logRotator(numToKeepStr: '30'))
         disableConcurrentBuilds()
         timestamps()
     }
@@ -15,8 +30,11 @@ pipeline {
     environment {
         DOTNET_CLI_TELEMETRY_OPTOUT = '1'
         DOTNET_NOLOGO = '1'
-        APP = 'frontend/EasyDevOps/EasyDevOps.csproj'
         TESTS = 'frontend/EasyDevOps.Tests/EasyDevOps.Tests.csproj'
+        VERSIE = "0.3.${env.BUILD_NUMBER}"
+        // Hier kiest ITM: 'akkoord' of 'automatisch'.
+        STANDAARD = 'akkoord'
+        WIJZE = "${params.UITROL in ['akkoord', 'automatisch'] ? params.UITROL : STANDAARD}"
     }
 
     stages {
@@ -24,24 +42,52 @@ pipeline {
             steps { bat 'dotnet restore %TESTS%' }
         }
         stage('Build') {
-            steps { bat 'dotnet build %TESTS% -c Release --no-restore' }
+            steps { bat 'dotnet build %TESTS% -c Release --no-restore -p:Version=%VERSIE%' }
         }
         stage('Test') {
+            options { timeout(time: 10, unit: 'MINUTES') }
             steps { bat 'dotnet test %TESTS% -c Release --no-build --logger "junit;LogFilePath=%WORKSPACE%\\testresultaten\\tests.xml"' }
             post { always { junit 'testresultaten/*.xml' } }
         }
-        stage('Pakket') {
-            // Alleen een geteste versie wordt een pakket. Het buildnummer maakt elk pakket uniek.
+        stage('Security code') {
+            // Trivy zoekt lekken in de NuGet-pakketten, geheimen in de code en fouten in de Dockerfile.
+            // HIGH of CRITICAL: de pipeline stopt.
+            options { timeout(time: 10, unit: 'MINUTES') }
             steps {
-                bat 'dotnet publish %APP% -c Release -o publish\\%BUILD_NUMBER%'
-                powershell 'New-Item -ItemType Directory -Force pakket | Out-Null; Compress-Archive -Force "publish/$env:BUILD_NUMBER/*" "pakket/easydevops-build$env:BUILD_NUMBER.zip"'
-                archiveArtifacts artifacts: "pakket/easydevops-build${env.BUILD_NUMBER}.zip", fingerprint: true
+                bat 'C:\\ci\\trivy\\trivy.exe fs --cache-dir C:\\ci\\trivy\\cache --scanners vuln,secret,misconfig --severity HIGH,CRITICAL --exit-code 1 --no-progress --output trivy-code.txt .'
             }
+            post { always { bat '@type trivy-code.txt'; archiveArtifacts artifacts: 'trivy-code.txt', allowEmptyArchive: true } }
+        }
+        stage('Image') {
+            options { timeout(time: 15, unit: 'MINUTES') }
+            steps { script { itmApp("bouw ${env.VERSIE} ${env.GIT_COMMIT}", 'git -c core.autocrlf=false archive --format=tar HEAD:frontend | ') } }
+        }
+        stage('Security image') {
+            options { timeout(time: 10, unit: 'MINUTES') }
+            steps { script { itmApp("scan ${env.VERSIE}") } }
+        }
+        stage('Klaarzetten') {
+            // De nieuwe versie draait naast de oude, op de kleur die niet live is.
+            steps { script { itmApp("klaarzetten ${env.VERSIE}") } }
+        }
+        stage('Akkoord') {
+            when { beforeInput true; environment name: 'WIJZE', value: 'akkoord' }
+            options { timeout(time: 8, unit: 'HOURS') }
+            input {
+                message 'Deze versie live zetten voor Utrecht, Dusseldorf en Orange? Testen kan op poort 5120, 5121 en 5122.'
+                ok 'Zet live'
+                submitter 'itm-beheer'
+                submitterParameter 'DOOR'
+            }
+            steps { echo "Akkoord gegeven door ${DOOR}" }
+        }
+        stage('Live') {
+            steps { script { itmApp("live ${env.VERSIE}") } }
         }
     }
 
     post {
-        success { echo 'CI geslaagd: gebouwd, getest en ingepakt.' }
-        failure { echo 'CI mislukt: deze versie gaat niet verder.' }
+        success { echo "Versie ${env.VERSIE} staat live (${env.WIJZE})." }
+        failure { echo "Versie ${env.VERSIE} gaat niet verder. De versie die live was, blijft live." }
     }
 }

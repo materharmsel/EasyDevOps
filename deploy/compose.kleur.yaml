@@ -1,0 +1,27 @@
+# Een kleur (blauw of groen) met de drie vestigingen van ITM, alle drie uit hetzelfde image.
+# Wordt gestart door uitrol.sh, met KLEUR en VERSIE ingevuld.
+x-app: &app
+  image: easydevops:${VERSIE:?}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  mem_limit: 256m
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  utrecht:
+    <<: *app
+    environment: { VESTIGING: Utrecht, KLEUR: "${KLEUR:?}" }
+    networks: { easydevops: { aliases: ["${KLEUR}-utrecht"] } }
+  dusseldorf:
+    <<: *app
+    environment: { VESTIGING: Düsseldorf, KLEUR: "${KLEUR}" }
+    networks: { easydevops: { aliases: ["${KLEUR}-dusseldorf"] } }
+  orange:
+    <<: *app
+    environment: { VESTIGING: Orange, KLEUR: "${KLEUR}" }
+    networks: { easydevops: { aliases: ["${KLEUR}-orange"] } }
+
+networks:
+  easydevops: { external: true }

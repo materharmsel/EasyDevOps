@@ -16,6 +16,7 @@ om software op één plek te bewaren (deze repository), automatisch te bouwen en
 | `frontend/` | de webapp (ASP.NET Core Razor Pages, .NET 10) |
 | `backend/` | plek voor de backend (API en database), volgt later |
 | `scripts/` | scripts om de app te installeren en te starten |
+| `deploy/` | uitrol met blue/green op de applicatieserver |
 
 ## Snel starten
 
@@ -32,3 +33,8 @@ curl -fsSL https://raw.githubusercontent.com/materharmsel/EasyDevOps/main/script
 ```
 
 Daarna draait de app op http://localhost:5020. Het statusadres is http://localhost:5020/api/status.
+
+## Pipeline
+
+Elke push naar `main` start de `Jenkinsfile`: bouwen, testen, beveiligingstest met Trivy, image maken, klaarzetten en live zetten.
+Met `STANDAARD` in de `Jenkinsfile` kiest ITM of iemand eerst akkoord moet geven.
